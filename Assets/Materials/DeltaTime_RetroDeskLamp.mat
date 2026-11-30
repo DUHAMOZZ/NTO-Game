@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: DeltaTime_RetroDeskLamp
+  m_Shader: {fileID: 4800000, guid: b8e36db5588656343a36a125d451abbc, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _MODE_METALBODY
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _AmbientStrength: 0.274
+    - _Cull: 0
+    - _EmissionIntensity: 8.01
+    - _Mode: 0
+    - _VentFrequency: -6.4
+    - _VentThickness: 0.484
+    - _WearAmount: 0.262
+    - _WearScale: -3.06
+    - _YellowingAmount: 0.834
+    m_Colors:
+    - _BodyColor: {r: 0.87169814, g: 0.87169814, b: 0.87169814, a: 1}
+    - _EmissionColor: {r: 1, g: 0.96, b: 0.84, a: 1}
+    - _MetalUnderColor: {r: 0.33999997, g: 0.34999996, b: 0.33999997, a: 1}
+    - _PlasticColor: {r: 1, g: 1, b: 1, a: 1}
+    - _VentSlotColor: {r: 0.20754719, g: 0.12178711, b: 0.12178711, a: 1}
+    - _YellowingColor: {r: 1, g: 0.47416574, b: 0, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

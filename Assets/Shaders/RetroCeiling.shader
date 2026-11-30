@@ -3,11 +3,12 @@ Shader "DeltaTime/RetroCeiling"
     Properties
     {
         _TileColor ("Цвет плит потолка", Color) = (0.32, 0.31, 0.28, 1)
-        _RailColor ("Цвет каркаса решеток", Color) = (0.12, 0.12, 0.11, 1)
+        _RailColor ("Цвет каркаса решеток", Color) = (0.10, 0.10, 0.09, 1)
         _StainColor ("Цвет пятен сырости", Color) = (0.14, 0.12, 0.08, 1)
         _PanelScale ("Масштаб плит", Float) = 1.1
-        _RailWidth ("Толщина перекладин", Range(0.01, 0.12)) = 0.035
+        _RailWidth ("Толщина перекладин", Range(0.005, 0.08)) = 0.035
         _StainAmount ("Сила протечек / плесени", Range(0, 1)) = 0.7
+        _AmbientStrength ("Фоновое рассеивание (Ambient)", Range(0, 0.5)) = 0.03
     }
 
     SubShader
@@ -25,18 +26,15 @@ Shader "DeltaTime/RetroCeiling"
             Tags { "LightMode" = "UniversalForward" }
 
             HLSLPROGRAM
-            #pragma target 3.0
             #pragma vertex vert
             #pragma fragment frag
+            #pragma target 3.0
 
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
-            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
-            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
-            #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -48,22 +46,21 @@ Shader "DeltaTime/RetroCeiling"
                 float _PanelScale;
                 float _RailWidth;
                 float _StainAmount;
+                half _AmbientStrength;
             CBUFFER_END
 
             struct Attributes
             {
-                float4 positionOS : POSITION;
-                float3 normalOS : NORMAL;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
+                float4 positionOS   : POSITION;
+                float3 normalOS     : NORMAL;
             };
 
             struct Varyings
             {
-                float4 positionCS : SV_POSITION;
-                float3 positionWS : TEXCOORD0;
-                float3 normalWS : TEXCOORD1;
-                float fogFactor : TEXCOORD2;
-                UNITY_VERTEX_OUTPUT_STEREO
+                float4 positionCS   : SV_POSITION;
+                float3 positionWS   : TEXCOORD0;
+                float3 normalWS     : TEXCOORD1;
+                float fogFactor     : TEXCOORD2;
             };
 
             float Hash21(float2 p)
@@ -98,16 +95,13 @@ Shader "DeltaTime/RetroCeiling"
             Varyings vert(Attributes IN)
             {
                 Varyings OUT = (Varyings)0;
-                UNITY_SETUP_INSTANCE_ID(IN);
-                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(OUT);
-
                 VertexPositionInputs posInputs = GetVertexPositionInputs(IN.positionOS.xyz);
                 VertexNormalInputs normInputs = GetVertexNormalInputs(IN.normalOS);
 
                 OUT.positionCS = posInputs.positionCS;
                 OUT.positionWS = posInputs.positionWS;
-                OUT.normalWS = normInputs.normalWS;
-                OUT.fogFactor = ComputeFogFactor(posInputs.positionCS.z);
+                OUT.normalWS   = normInputs.normalWS;
+                OUT.fogFactor  = ComputeFogFactor(posInputs.positionCS.z);
                 return OUT;
             }
 
@@ -117,51 +111,51 @@ Shader "DeltaTime/RetroCeiling"
                 float2 tileID = floor(uv);
                 float2 tileUV = frac(uv);
 
-                // Металлическая сетка подвесного потолка
+                // Расчет решетки каркаса
                 float2 edge = min(tileUV, 1.0 - tileUV);
-                float railMask = smoothstep(_RailWidth, _RailWidth + 0.01, min(edge.x, edge.y));
+                float distToEdge = min(edge.x, edge.y);
+                float delta = max(fwidth(distToEdge) * 1.2, 0.002);
+                float railMask = smoothstep(_RailWidth, _RailWidth + delta, distToEdge);
 
-                // Пористая структура акустической плиты
+                // Пористая текстура плит
                 float porous = Hash21(floor(IN.positionWS.xz * 45.0)) * 0.09;
                 float tileTone = (Hash21(tileID) - 0.5) * 0.06;
 
-                // Органические пятна протечек / плесени
+                // Пятна сырости
                 float damp = FBM(IN.positionWS.xz * 0.75);
                 float stainMask = smoothstep(0.45, 0.75, damp) * _StainAmount;
 
                 half3 panelCol = _TileColor.rgb + tileTone - porous;
                 panelCol = lerp(panelCol, _StainColor.rgb, stainMask);
-
                 half3 albedo = lerp(_RailColor.rgb, panelCol, railMask);
 
-                // На перекладинах слабый металлический отблеск, сами плиты абсолютно матовые
-                half metallic = (1.0 - railMask) * 0.4;
-                half smoothness = lerp(0.35, 0.06, railMask);
+                float3 normalWS = normalize(IN.normalWS);
 
-                InputData inputData = (InputData)0;
-                inputData.positionWS = IN.positionWS;
-                inputData.normalWS = NormalizeNormalPerPixel(IN.normalWS);
-                inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(IN.positionWS);
-                inputData.shadowCoord = TransformWorldToShadowCoord(IN.positionWS);
-                inputData.fogCoord = IN.fogFactor;
-                inputData.bakedGI = SampleSH(inputData.normalWS);
-                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(IN.positionCS);
-                inputData.shadowMask = half4(1, 1, 1, 1);
+                // 1. Прямой свет (Directional)
+                Light mainLight = GetMainLight(TransformWorldToShadowCoord(IN.positionWS));
+                half3 directLighting = LightingLambert(mainLight.color, mainLight.direction, normalWS) * mainLight.shadowAttenuation;
 
-                SurfaceData surfaceData = (SurfaceData)0;
-                surfaceData.albedo = albedo;
-                surfaceData.metallic = metallic;
-                surfaceData.smoothness = smoothness;
-                surfaceData.normalTS = half3(0, 0, 1);
-                surfaceData.occlusion = 1.0;
-                surfaceData.alpha = 1.0;
+                // 2. Точечные источники в комнате (Point Light 1 и Point Light 1 (1))
+                #ifdef _ADDITIONAL_LIGHTS
+                uint pixelLightCount = GetAdditionalLightsCount();
+                for (uint lightIndex = 0u; lightIndex < pixelLightCount; ++lightIndex)
+                {
+                    Light addLight = GetAdditionalLight(lightIndex, IN.positionWS);
+                    directLighting += LightingLambert(addLight.color, addLight.direction, normalWS) * addLight.distanceAttenuation * addLight.shadowAttenuation;
+                }
+                #endif
 
-                half4 color = UniversalFragmentPBR(inputData, surfaceData);
-                color.rgb = MixFog(color.rgb, inputData.fogCoord);
-                return color;
+                // 3. Минимальный фоновый свет (контролируемый, без просвечивания скайбокса)
+                half3 ambient = SampleSH(normalWS) * _AmbientStrength;
+
+                half3 finalColor = albedo * (directLighting + ambient);
+                finalColor = MixFog(finalColor, IN.fogFactor);
+
+                return half4(finalColor, 1.0);
             }
             ENDHLSL
         }
+
         UsePass "Universal Render Pipeline/Lit/ShadowCaster"
         UsePass "Universal Render Pipeline/Lit/DepthOnly"
     }

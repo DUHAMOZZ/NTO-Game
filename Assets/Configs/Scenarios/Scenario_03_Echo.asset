@@ -22,7 +22,7 @@ MonoBehaviour:
     \u0441\u043B\u043E\u0432\u043E \u0432 \u0441\u043B\u043E\u0432\u043E."
   targetBuildingId: Building_03
   clueCameraId: Camera_03
-  clueSnapshot: {fileID: 0}
+  clueSnapshot: {fileID: -4701326531575741613, guid: 892831c3a646f8845be2863e5e2bc3d3, type: 3}
   clueDescription: "\u0421\u043D\u0438\u043C\u043E\u043A: \u0414\u0432\u043E\u0440
     \u043F\u0443\u0441\u0442. \u041D\u0438 \u0440\u0435\u0431\u0451\u043D\u043A\u0430,
     \u043D\u0438 \u0432\u0437\u0440\u043E\u0441\u043B\u044B\u0445, \u043D\u0438 \u0441\u043B\u0435\u0434\u043E\u0432
@@ -71,7 +71,7 @@ MonoBehaviour:
       \u0417\u043E\u0432 \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0430\u0435\u0442\u0441\u044F."
   step2Rules: []
   wrongBuildingEndsScenario: 1
-  wrongBuildingSanityDelta: -2
+  wrongBuildingSanityDelta: -25
   wrongBuildingReport: "\u041E\u0442\u0440\u044F\u0434 \u043F\u0440\u0438\u0435\u0445\u0430\u043B
     \u043D\u0435 \u0432 \u0442\u043E\u0442 \u0434\u0432\u043E\u0440!"
   ignoreEndingId: ignore_echo
