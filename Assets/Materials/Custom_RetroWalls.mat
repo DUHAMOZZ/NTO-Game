@@ -34,7 +34,7 @@ Material:
     - _LowerSmoothness: 0.55
     - _SplitHeight: 1.25
     - _StripeThickness: 0.0506
-    - _UpperSmoothness: 0.08
+    - _UpperSmoothness: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _GrimeColor: {r: 0.04, g: 0.04, b: 0.03, a: 1}

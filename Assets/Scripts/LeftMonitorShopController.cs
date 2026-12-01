@@ -14,22 +14,24 @@ public class SquadButtonSlot
 
 public class LeftMonitorShopController : MonoBehaviour
 {
-    [Header("Внешние ссылки")]
+    [Header("пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ")]
     [SerializeField] private RightMonitorMapController _rightMapMonitor;
     [SerializeField] private GameShiftController _shiftController;
 
-    [Header("Слоты отрядов (сетка 2x2)")]
+    [Header("пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅ 2x2)")]
     [SerializeField] private SquadButtonSlot[] _squadSlots;
 
-    [Header("HUD левого монитора")]
+    [Header("HUD пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ")]
     [SerializeField] private TextMeshProUGUI _currencyText;
     [SerializeField] private TextMeshProUGUI _timerText;
     [SerializeField] private GameObject _timerContainer;
 
-    [Header("Отправка и радиоотчёт")]
+    [Header("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ")]
     [SerializeField] private Button _dispatchButton;
     [SerializeField] private TextMeshProUGUI _dispatchBtnText;
     [SerializeField] private TextMeshProUGUI _reportLogText;
+
+    [SerializeField] private string MoneyName;
 
     private SquadConfig _selectedSquad;
     private int _currentCurrency;
@@ -108,7 +110,7 @@ public class LeftMonitorShopController : MonoBehaviour
         _currentCurrency = newCurrency;
         if (_currencyText != null)
         {
-            _currencyText.text = $"КРЫШЕЧКИ: {_currentCurrency}";
+            _currencyText.text = $"{MoneyName} {_currentCurrency}";
         }
         RefreshDispatchButtonState();
     }
@@ -123,7 +125,7 @@ public class LeftMonitorShopController : MonoBehaviour
 
         if (_timerText != null)
         {
-            _timerText.text = show ? $"ВРЕМЯ: {remainingSeconds} с" : string.Empty;
+            _timerText.text = show ? $"пїЅпїЅпїЅпїЅпїЅ: {remainingSeconds} пїЅ" : string.Empty;
         }
     }
 
@@ -178,7 +180,7 @@ public class LeftMonitorShopController : MonoBehaviour
         if (!_dispatchAllowed)
         {
             _dispatchButton.interactable = false;
-            _dispatchBtnText.text = "ОЖИДАНИЕ ВЫЗОВА";
+            _dispatchBtnText.text = "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ";
             return;
         }
 
@@ -195,19 +197,19 @@ public class LeftMonitorShopController : MonoBehaviour
 
         if (!hasSquad)
         {
-            _dispatchBtnText.text = "ВЫБЕРИТЕ ОТРЯД";
+            _dispatchBtnText.text = "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ";
         }
         else if (!hasTarget)
         {
-            _dispatchBtnText.text = "ВЫБЕРИТЕ ЗДАНИЕ НА КАРТЕ";
+            _dispatchBtnText.text = "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅ";
         }
         else if (!enoughMoney)
         {
-            _dispatchBtnText.text = $"НЕ ХВАТАЕТ КРЫШЕЧЕК ({_selectedSquad.cost})";
+            _dispatchBtnText.text = $"пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ ({_selectedSquad.cost})";
         }
         else
         {
-            _dispatchBtnText.text = $"ОТПРАВИТЬ [{_selectedSquad.squadName}]";
+            _dispatchBtnText.text = $"пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ [{_selectedSquad.squadName}]";
         }
     }
 

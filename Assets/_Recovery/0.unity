@@ -3367,7 +3367,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CameraPoint
   _cameraId: Camera_01
   cameraName: "\u041A\u0430\u043C\u0435\u0440\u0430 \u21162"
-  snapshotSprite: {fileID: -3700661344908136867, guid: 7be4aecc13a7b514a8cf50e8a393b42d, type: 3}
+  snapshotSprite: {fileID: 21300000, guid: fc8e0fb1caed40a40a5501d0049662be, type: 3}
   _outlineObject: {fileID: 19782321}
   _button: {fileID: 1700069714}
 --- !u!114 &561525273
@@ -5106,7 +5106,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CameraPoint
   _cameraId: Camera_01
   cameraName: "\u041A\u0430\u043C\u0435\u0440\u0430 \u21164"
-  snapshotSprite: {fileID: 2540823591377562160, guid: db00493c8044d3642bb19e6f39e33bdd, type: 3}
+  snapshotSprite: {fileID: 21300000, guid: a9b06af3589c89a4da921cc61136fe21, type: 3}
   _outlineObject: {fileID: 903133653}
   _button: {fileID: 900419481}
 --- !u!114 &960634564
@@ -5884,6 +5884,7 @@ MonoBehaviour:
   _dispatchButton: {fileID: 1679511650}
   _dispatchBtnText: {fileID: 2013666119}
   _reportLogText: {fileID: 1396336332}
+  MoneyName: 
 --- !u!1 &1019443709
 GameObject:
   m_ObjectHideFlags: 0
@@ -7513,7 +7514,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CameraPoint
   _cameraId: Camera_01
   cameraName: "\u041A\u0430\u043C\u0435\u0440\u0430 \u21163"
-  snapshotSprite: {fileID: 5708638651958557197, guid: 5dd7e4f95eedf904ebee4c7f5f4a6fa6, type: 3}
+  snapshotSprite: {fileID: 21300000, guid: 6a9ac76bd75f31041a650c4bef99eb29, type: 3}
   _outlineObject: {fileID: 1648413568}
   _button: {fileID: 1917505039}
 --- !u!114 &1264411938
@@ -11867,7 +11868,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CameraPoint
   _cameraId: Camera_01
   cameraName: "\u041A\u0430\u043C\u0435\u0440\u0430 \u21161"
-  snapshotSprite: {fileID: -6494658026067387469, guid: 3016da466ee2e5342aa6b788c2f423a4, type: 3}
+  snapshotSprite: {fileID: 21300000, guid: ad6e9858e1202b1408718573138c3687, type: 3}
   _outlineObject: {fileID: 512080750}
   _button: {fileID: 1897009073}
 --- !u!222 &2123219502
