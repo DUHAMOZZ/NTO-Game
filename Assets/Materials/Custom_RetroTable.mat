@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Custom_RetroTable
+  m_Shader: {fileID: 4800000, guid: 5b8dae6503ac4964f9906a262ec5203e, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientStrength: 0.174
+    - _GrainStretch: 4
+    - _GrimeIntensity: 0.65
+    - _SeamWidth: 0.04
+    - _Smoothness: 0.4
+    - _StainAmount: 0.646
+    - _TileScale: 1.6
+    - _WearAmount: 0.754
+    - _WoodScale: 2.5
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _ColorA: {r: 0.15999997, g: 0.17999998, b: 0.16999996, a: 1}
+    - _ColorB: {r: 0.11999995, g: 0.13999996, b: 0.12999997, a: 1}
+    - _GrainColor: {r: 0, g: 0, b: 0, a: 1}
+    - _GroutColor: {r: 0.04, g: 0.04, b: 0.04, a: 1}
+    - _StainColor: {r: 1, g: 1, b: 1, a: 1}
+    - _WearColor: {r: 0.4641509, g: 0.319943, b: 0.18128155, a: 1}
+    - _WoodColor: {r: 1, g: 0.7091716, b: 0.48113203, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

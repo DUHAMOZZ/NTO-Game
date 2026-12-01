@@ -379,15 +379,19 @@ public class GameShiftController : MonoBehaviour
         SquadDispatchRule rule = scenario.FindRule(_currentStep, squad);
         if (rule == null)
         {
+            // Штрафуем рассудок за отправку неподходящего отряда к верному дому!
+            ModifySanity(-15);
+            AddShockSpike(30f);
+
             if (_currency <= 0)
             {
-                TriggerBankruptPanic($"Отряд {squad.squadName} направлен на объект, результата нет.");
+                TriggerBankruptPanic($"Отряд {squad.squadName} прибыл на место, но не смог справиться с угрозой.");
                 return;
             }
 
             if (_leftMonitor != null)
             {
-                _leftMonitor.SetReportText($"Отряд {squad.squadName} направлен на объект, результата нет.");
+                _leftMonitor.SetReportText($"[ОШИБКА]: Отряд {squad.squadName} не подготовлен для такой угрозы. Люди в опасности!");
             }
             EndCurrentScenario();
             return;
@@ -604,6 +608,34 @@ public class GameShiftController : MonoBehaviour
         SyncPlayerState();
         OnSanityChanged?.Invoke(CurrentSanityPercent);
         RefreshEffectiveCondition(true);
+
+        // Проверяем поражение от потери рассудка
+        if (_sanity <= 0f && _phase != ShiftPhase.ShiftCompleted && _phase != ShiftPhase.BankruptPanic)
+        {
+            TriggerInsanityGameOver();
+        }
+    }
+
+    private void TriggerInsanityGameOver()
+    {
+        _phase = ShiftPhase.ShiftCompleted;
+        _isScenarioTimerRunning = false;
+        UpdateTimerUI(-1);
+        SetDialogueHiddenObjectsVisible(true);
+
+        if (_leftMonitor != null)
+        {
+            _leftMonitor.SetDispatchEnabled(false);
+            _leftMonitor.SetReportText("[СВЯЗЬ ПОТЕРЯНА]\nДиспетчер перестал реагировать на запросы. Срыв нервной системы.");
+        }
+
+        string title = "Нервный срыв (0% Рассудка)";
+        string summary =
+            $"Вы не выдержали психологического давления ночной смены.\n" +
+            $"Галлюцинации и паника пересилили способность мыслить здраво.\n\n" +
+            $"Успешно закрыто вызовов: {_resolvedSuccessCount} из {_shiftConfig.scenarios.Count}";
+
+        ShowEndScreen(title, summary);
     }
 
     private void AddShockSpike(float amount)

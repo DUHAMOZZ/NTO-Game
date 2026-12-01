@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 public class SanityEffectsController : MonoBehaviour
 {
-    [Header("Источник данных")]
+    [Header("Контроллер смены")]
     [SerializeField] private GameShiftController _shiftController;
 
     [Header("URP Post-Processing (Global Volume)")]
@@ -17,13 +18,21 @@ public class SanityEffectsController : MonoBehaviour
     [SerializeField] private float _maxChromaticAberration = 0.75f;
     [SerializeField] private float _effectSmoothSpeed = 3.5f;
 
-    [Header("Мерцание лампы при сильном стрессе")]
+    [Header("Источники света комнаты (Мерцание вразнобой)")]
+    [Tooltip("Первый источник света (Point Light 1)")]
     [SerializeField] private Light _deskLampLight;
-    [SerializeField] private float _flickerConditionThreshold = 40f;
-    [SerializeField] private float _minPauseBetweenFlickers = 1.2f;
-    [SerializeField] private float _maxPauseBetweenFlickers = 5.5f;
 
-    [Header("Аудио-эффекты (опционально)")]
+    [Tooltip("Второй источник света (Point Light 1 (1))")]
+    [SerializeField] private Light _secondPointLight;
+
+    [Tooltip("Любые дополнительные источники света")]
+    [SerializeField] private Light[] _extraLights;
+
+    [SerializeField] private float _flickerConditionThreshold = 45f;
+    [SerializeField] private float _minPauseBetweenFlickers = 1.0f;
+    [SerializeField] private float _maxPauseBetweenFlickers = 4.5f;
+
+    [Header("Аудио-эффекты рассудка")]
     [SerializeField] private AudioSource _heartbeatAudio;
     [SerializeField] private float _heartbeatStartThreshold = 75f;
     [SerializeField] private float _heartbeatMaxVolume = 0.80f;
@@ -38,20 +47,63 @@ public class SanityEffectsController : MonoBehaviour
 
     private float _targetConditionPercent = 80f;
     private float _smoothedConditionPercent = 80f;
-    private float _baseLampIntensity = 1f;
 
-    private bool _isFlickerBurst;
-    private float _nextFlickerEventTime;
-    private float _nextFlickerStepTime;
+    // Независимый канал управления для каждого отдельного светильника
+    private class LightChannel
+    {
+        public Light LightComponent;
+        public float BaseIntensity;
+        public bool IsFlickerBurst;
+        public float NextFlickerEventTime;
+        public float NextFlickerStepTime;
+
+        public void ScheduleNextBurst(float minPause, float maxPause, float severity, bool initial = false)
+        {
+            IsFlickerBurst = false;
+            float pause = Mathf.Lerp(maxPause, minPause, severity);
+            // Случайный разброс времени, чтобы лампы никогда не синхронизировались
+            float delay = initial ? Random.Range(0.2f, pause) : Random.Range(pause * 0.45f, pause * 1.55f);
+            NextFlickerEventTime = Time.time + delay;
+        }
+    }
+
+    private readonly List<LightChannel> _channels = new List<LightChannel>();
 
     private void Awake()
     {
-        if (_deskLampLight != null)
-        {
-            _baseLampIntensity = _deskLampLight.intensity;
-        }
-
+        InitializeLights();
         SetupVolumeOverrides();
+    }
+
+    private void InitializeLights()
+    {
+        _channels.Clear();
+
+        RegisterLight(_deskLampLight);
+        RegisterLight(_secondPointLight);
+
+        if (_extraLights != null)
+        {
+            for (int i = 0; i < _extraLights.Length; i++)
+            {
+                RegisterLight(_extraLights[i]);
+            }
+        }
+    }
+
+    private void RegisterLight(Light l)
+    {
+        if (l != null && !_channels.Exists(x => x.LightComponent == l))
+        {
+            var ch = new LightChannel
+            {
+                LightComponent = l,
+                BaseIntensity = l.intensity
+            };
+            // Стартовый разброс таймеров
+            ch.ScheduleNextBurst(_minPauseBetweenFlickers, _maxPauseBetweenFlickers, 0f, initial: true);
+            _channels.Add(ch);
+        }
     }
 
     private void OnEnable()
@@ -80,9 +132,24 @@ public class SanityEffectsController : MonoBehaviour
             _smoothedConditionPercent = _targetConditionPercent;
         }
 
+        if (_heartbeatAudio != null && !_heartbeatAudio.isPlaying)
+        {
+            _heartbeatAudio.loop = true;
+            _heartbeatAudio.Play();
+        }
+
+        if (_whisperAudio != null)
+        {
+            _whisperAudio.loop = true;
+            if (!_whisperAudio.isPlaying)
+            {
+                _whisperAudio.volume = 0f;
+                _whisperAudio.Play();
+            }
+        }
+
         ApplyPostProcessing(_smoothedConditionPercent);
         ApplyAudio(_smoothedConditionPercent);
-        ScheduleNextFlickerBurst();
     }
 
     public void SetSanityPercent(float conditionPercent)
@@ -95,7 +162,7 @@ public class SanityEffectsController : MonoBehaviour
         _smoothedConditionPercent = Mathf.Lerp(_smoothedConditionPercent, _targetConditionPercent, Time.deltaTime * _effectSmoothSpeed);
 
         ApplyPostProcessing(_smoothedConditionPercent);
-        UpdateLampFlicker(_smoothedConditionPercent);
+        UpdateLightsAsynchronously(_smoothedConditionPercent);
         ApplyAudio(_smoothedConditionPercent);
     }
 
@@ -107,28 +174,19 @@ public class SanityEffectsController : MonoBehaviour
         {
             _vignette = _globalVolume.profile.Add<Vignette>(false);
         }
-        if (_vignette != null)
-        {
-            _vignette.intensity.overrideState = true;
-        }
+        if (_vignette != null) _vignette.intensity.overrideState = true;
 
         if (!_globalVolume.profile.TryGet(out _filmGrain))
         {
             _filmGrain = _globalVolume.profile.Add<FilmGrain>(false);
         }
-        if (_filmGrain != null)
-        {
-            _filmGrain.intensity.overrideState = true;
-        }
+        if (_filmGrain != null) _filmGrain.intensity.overrideState = true;
 
         if (!_globalVolume.profile.TryGet(out _chromaticAberration))
         {
             _chromaticAberration = _globalVolume.profile.Add<ChromaticAberration>(false);
         }
-        if (_chromaticAberration != null)
-        {
-            _chromaticAberration.intensity.overrideState = true;
-        }
+        if (_chromaticAberration != null) _chromaticAberration.intensity.overrideState = true;
     }
 
     private void ApplyPostProcessing(float conditionPercent)
@@ -151,57 +209,74 @@ public class SanityEffectsController : MonoBehaviour
         }
     }
 
-    private void UpdateLampFlicker(float conditionPercent)
+    private void UpdateLightsAsynchronously(float conditionPercent)
     {
-        if (_deskLampLight == null) return;
+        if (_channels.Count == 0) return;
 
-        if (conditionPercent >= _flickerConditionThreshold)
-        {
-            _isFlickerBurst = false;
-            if (!Mathf.Approximately(_deskLampLight.intensity, _baseLampIntensity))
-            {
-                _deskLampLight.intensity = Mathf.MoveTowards(_deskLampLight.intensity, _baseLampIntensity, Time.deltaTime * 20f);
-            }
-            return;
-        }
-
+        bool isNormal = conditionPercent >= _flickerConditionThreshold;
         float now = Time.time;
-        float severity = Mathf.InverseLerp(_flickerConditionThreshold, 0f, conditionPercent);
+        float severity = isNormal ? 0f : Mathf.InverseLerp(_flickerConditionThreshold, 0f, conditionPercent);
 
-        if (!_isFlickerBurst)
+        for (int i = 0; i < _channels.Count; i++)
         {
-            if (now >= _nextFlickerEventTime)
+            LightChannel ch = _channels[i];
+            if (ch.LightComponent == null) continue;
+
+            // Если состояние спокойное — плавно держим/возвращаем стандартную яркость
+            if (isNormal)
             {
-                _isFlickerBurst = true;
-                float burstDuration = Random.Range(0.20f, 0.55f + 0.35f * severity);
-                _nextFlickerEventTime = now + burstDuration;
-                _nextFlickerStepTime = now;
+                ch.IsFlickerBurst = false;
+                if (!Mathf.Approximately(ch.LightComponent.intensity, ch.BaseIntensity))
+                {
+                    ch.LightComponent.intensity = Mathf.MoveTowards(ch.LightComponent.intensity, ch.BaseIntensity, Time.deltaTime * 20f);
+                }
+                continue;
+            }
+
+            // Индивидуальный автомат состояний для этой конкретной лампы
+            if (!ch.IsFlickerBurst)
+            {
+                if (now >= ch.NextFlickerEventTime)
+                {
+                    // Начинаем мерцание только для ЭТОЙ лампы
+                    ch.IsFlickerBurst = true;
+                    float burstDuration = Random.Range(0.18f, 0.45f + 0.40f * severity);
+                    ch.NextFlickerEventTime = now + burstDuration;
+                    ch.NextFlickerStepTime = now;
+                }
+                else
+                {
+                    // Пока лампа не мерцает — плавно держит свой базовый свет
+                    if (!Mathf.Approximately(ch.LightComponent.intensity, ch.BaseIntensity))
+                    {
+                        ch.LightComponent.intensity = Mathf.MoveTowards(ch.LightComponent.intensity, ch.BaseIntensity, Time.deltaTime * 15f);
+                    }
+                }
+            }
+            else
+            {
+                // Завершение мерцания для этой лампы
+                if (now >= ch.NextFlickerEventTime)
+                {
+                    ch.IsFlickerBurst = false;
+                    ch.LightComponent.intensity = ch.BaseIntensity;
+                    ch.ScheduleNextBurst(_minPauseBetweenFlickers, _maxPauseBetweenFlickers, severity);
+                }
+                // Шаг внутри серии мерцания
+                else if (now >= ch.NextFlickerStepTime)
+                {
+                    float minFactor = Mathf.Lerp(0.35f, 0.0f, severity);
+
+                    // При сильном стрессе лампа может на доли секунды гаснуть в абсолютный 0
+                    float flickerFactor = (Random.value < 0.35f * severity)
+                        ? 0f
+                        : Random.Range(minFactor, 0.88f);
+
+                    ch.LightComponent.intensity = ch.BaseIntensity * flickerFactor;
+                    ch.NextFlickerStepTime = now + Random.Range(0.035f, 0.095f);
+                }
             }
         }
-        else
-        {
-            if (now >= _nextFlickerEventTime)
-            {
-                _isFlickerBurst = false;
-                _deskLampLight.intensity = _baseLampIntensity;
-                float pause = Mathf.Lerp(_maxPauseBetweenFlickers, _minPauseBetweenFlickers, severity);
-                _nextFlickerEventTime = now + Random.Range(pause * 0.6f, pause * 1.2f);
-                return;
-            }
-
-            if (now >= _nextFlickerStepTime)
-            {
-                float minFactor = Mathf.Lerp(0.35f, 0.02f, severity);
-                _deskLampLight.intensity = _baseLampIntensity * Random.Range(minFactor, 0.90f);
-                _nextFlickerStepTime = now + Random.Range(0.035f, 0.085f);
-            }
-        }
-    }
-
-    private void ScheduleNextFlickerBurst()
-    {
-        _isFlickerBurst = false;
-        _nextFlickerEventTime = Time.time + Random.Range(_minPauseBetweenFlickers, _maxPauseBetweenFlickers);
     }
 
     private void ApplyAudio(float conditionPercent)
